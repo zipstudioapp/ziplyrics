@@ -1,0 +1,41 @@
+name: Update landing v1.4.16
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/update-landing-v1416.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update landing page to v1.4.16
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          assert '1.4.15' in s, 'old version not found'
+          assert 'Rp349.000' in s and 'Rp149.000' in s, 'prices not found'
+          motion = '<div class="motion"><span class="k">Baru di v1.4.16</span><h3>Story Player makin hidup, panel makin rapi</h3><p>Pratinjau Story Player kini bergerak mengikuti lagu di semua posisi, tidak lagi membeku di luar rentang Mode Cut. Enam efek Story baru yang bisa dinyalakan bersamaan, progres render yang jujur, Running Text pindah ke tab Overlay, dan panel Intro &amp; Outro kini bisa dilipat.</p><div class="chips"><span>Story preview bergerak</span><span>6 efek Story baru</span><span>Progres render jujur</span><span>Running Text di Overlay</span><span>Intro &amp; Outro bisa dilipat</span><span>Update otomatis</span></div></div>'
+          s, n = re.subn(r'<div class="motion">.*?<div class="chips">.*?</div></div>', motion, s, count=1, flags=re.S)
+          assert n == 1, 'motion block not replaced'
+          s = s.replace('1.4.15', '1.4.16')
+          assert '1.4.15' not in s
+          assert 'https://github.com/zipstudioapp/ziplyric-updates/releases/download/v1.4.16/ZipLyrics-Studio-Setup-v1.4.16.exe' in s
+          assert 'Baru di v1.4.16' in s
+          assert 'Rp349.000' in s and 'Rp149.000' in s
+          p.write_text(s, encoding='utf-8')
+          print('landing updated')
+          PY
+          rm .github/workflows/update-landing-v1416.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- index.html .github/workflows/update-landing-v1416.yml
+          git diff --cached --stat
+          git commit -m 'Update landing to v1.4.16'
+          git push origin HEAD:main
